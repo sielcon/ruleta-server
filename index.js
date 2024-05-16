@@ -2,6 +2,7 @@ const aedes = require('aedes')()
 const mqtt = require('net').createServer(aedes.handle)
 const http = require('express')()
 const bodyParser = require('body-parser')
+const { randomInt } = require('crypto')
 const { Liquid } = require('liquidjs')
 const template = new Liquid({
   root: __dirname, // for layouts and partials
@@ -13,6 +14,8 @@ const ports = {
   http: 8080,
 }
 
+const cmd_line_args = process.argv.slice(2)
+
 
 var _config = {"ts":0,"roulette_type":0,"skin":4,"openTime":{"ts":1704413599693,"left":0,"limit":300}}
 var _status = {"table_state":0,"last_numbers":[],"statistics":[],"ts":0,"betConfig":{"max":10000,"min":500,"chip":50,"b36":250,"b18":500,"b12":750,"b9":1000,"b6":1500,"b7":0,"bCha1":2000,"bCha2":2500}}
@@ -21,14 +24,22 @@ var server_id = ''
 
 
 // Helper Functions
-function findDeviceIdByClient(device_id) {
-  return Object.keys(clients).find(key => clients[key] === device_id);
+function get_client(device_id) {
+  return Object.keys(clients).find(key => clients[key] === device_id)
 }
 
 function mqtt_publish(topic, payload) {
   var t = Date.now()
   payload.ts = t
   aedes.publish({topic: topic, payload: JSON.stringify(payload), retain: true })
+}
+
+function get_command_line(param) {
+  const index = cmd_line_args.indexOf(param)
+  if (index !== -1) {
+    return index + 1 < cmd_line_args.length && !cmd_line_args[index + 1].startsWith('-') ? cmd_line_args[index + 1] : true
+  }
+  return null
 }
 
 
@@ -57,6 +68,13 @@ mqtt.listen(ports.mqtt, () => {
 
   mqtt_publish('sts/s/' + server_id + '/config', _config)
   mqtt_publish('sts/s/' + server_id + '/status', _status)
+
+  if (get_command_line('--demo_mode') !== null) {
+    console.log("Starting Demo Mode")
+
+    raffle_worker()
+    skin_worker()
+  }
 })
 
 
@@ -73,6 +91,10 @@ http.get('/', (req, res) => {
 
 
 http.get('/raffle', (req, res) => {
+  raffle()
+  res.redirect('/')
+})
+function raffle() {
   _status.table_state = 1
   _status.ts = Date.now()
   mqtt_publish('sts/s/' + server_id + '/status', _status)
@@ -83,18 +105,34 @@ http.get('/raffle', (req, res) => {
 
     mqtt_publish('sts/s/' + server_id + '/status', _status)
   }, 1000)
-
-  res.redirect('/')
-})
+}
+function raffle_worker() {
+  // Raffle timeout
+  setTimeout(() => {
+    _status.last_numbers.unshift(String(randomInt(37)))
+    _status.last_numbers.pop()
+    raffle()
+    raffle_worker()
+  }, 150000) // 2.5 minutes
+}
 
 
 http.get('/skin', (req, res) => {
-  _config.skin = parseInt(req.query.s)
-  _config.ts = Date.now()
-  mqtt_publish('sts/s/' + server_id + '/config', _config)
-
+  skin(parseInt(req.query.s))
   res.redirect('/')
 })
+function skin(s) {
+  _config.skin = s
+  _config.ts = Date.now()
+  mqtt_publish('sts/s/' + server_id + '/config', _config)
+}
+function skin_worker() {
+  // Change skin timeout
+  setTimeout(() => {
+    skin((_config.skin + 1) % 5)
+    skin_worker()
+  }, 300000) // 5 minutes
+}
 
 
 http.get('/winner', (req, res) => {
@@ -117,8 +155,9 @@ aedes.on('publish', function (packet, client) {
   }
 })
 
-aedes.on('clientDisconnect', function (client) {
-  if (client) {
-    delete clients[findDeviceIdByClient(client)]
+
+aedes.on('clientDisconnect', function (device_id) {
+  if (device_id) {
+    delete clients[get_client(device_id)]
   }
 })
