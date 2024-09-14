@@ -66,8 +66,8 @@ mqtt.listen(ports.mqtt, () => {
     _status.statistics[winner] += 1
   }
 
-  mqtt_publish('sts/s/' + server_id + '/config', _config)
-  mqtt_publish('sts/s/' + server_id + '/status', _status)
+  mqtt_publish('sts/' + server_id + '/s/config', _config)
+  mqtt_publish('sts/' + server_id + '/s/status', _status)
 
   if (get_command_line('--demo_mode') !== null) {
     console.log("Starting Demo Mode")
@@ -75,6 +75,8 @@ mqtt.listen(ports.mqtt, () => {
     raffle_worker()
     skin_worker()
   }
+
+  status_worker()
 })
 
 
@@ -97,13 +99,19 @@ http.get('/raffle', (req, res) => {
 function raffle() {
   _status.table_state = 1
   _status.ts = Date.now()
-  mqtt_publish('sts/s/' + server_id + '/status', _status)
+  mqtt_publish('sts/' + server_id + '/s/status', _status)
 
   setTimeout(() => {
+    _status.table_state = 2
     _status.ts = Date.now()
-    _status.table_state = 0
+    mqtt_publish('sts/' + server_id + '/s/status', _status)
 
-    mqtt_publish('sts/s/' + server_id + '/status', _status)
+    setTimeout(() => {
+      _status.ts = Date.now()
+      _status.table_state = 0
+
+      mqtt_publish('sts/' + server_id + '/s/status', _status)
+    }, 1000)
   }, 1000)
 }
 function raffle_worker() {
@@ -124,7 +132,7 @@ http.get('/skin', (req, res) => {
 function skin(s) {
   _config.skin = s
   _config.ts = Date.now()
-  mqtt_publish('sts/s/' + server_id + '/config', _config)
+  mqtt_publish('sts/' + server_id + '/s/config', _config)
 }
 function skin_worker() {
   // Change skin timeout
@@ -133,12 +141,18 @@ function skin_worker() {
     skin_worker()
   }, 300000) // 5 minutes
 }
+function status_worker() {
+  setTimeout(() => {
+    mqtt_publish('sts/' + server_id + '/s/status', _status)
+    status_worker()
+  }, 1000) // per second
+}
 
 
 http.get('/winner', (req, res) => {
   _status.last_numbers[0] = (req.query.w == "00") ? 37 : parseInt(req.query.w)
   _status.ts = Date.now()
-  mqtt_publish('sts/s/' + server_id + '/status', _status)
+  mqtt_publish('sts/' + server_id + '/s/status', _status)
 
   res.redirect('/')
 })
