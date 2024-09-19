@@ -16,8 +16,10 @@ const ports = {
 
 const cmd_line_args = process.argv.slice(2)
 
+const TABLE_NUMBER = 100
 
-var _config = {"ts":0,"roulette_type":0,"skin":4,"openTime":{"ts":1704413599693,"left":0,"limit":300}}
+
+var _config = {"ts":0,"roulette_type":0,"skin":4,"openTime":{"ts":1704413599693,"left":300,"limit":60},"tableNumber":TABLE_NUMBER}
 var _status = {"table_state":0,"last_numbers":[],"statistics":[],"ts":0,"betConfig":{"max":10000,"min":500,"chip":50,"b36":250,"b18":500,"b12":750,"b9":1000,"b6":1500,"b7":0,"bCha1":2000,"bCha2":2500}}
 var clients = {}
 var server_id = ''
@@ -87,7 +89,9 @@ http.get('/', (req, res) => {
     title: "Simulador de ruleta MQTT",
     clients: clients,
     skin: _config.skin,
-    winner: _status.last_numbers[0]
+    winner: _status.last_numbers[0],
+    table_number: TABLE_NUMBER,
+    is_open: _status.table_state != 3,
   })
 })
 
@@ -111,8 +115,8 @@ function raffle() {
       _status.table_state = 0
 
       mqtt_publish('sts/' + server_id + '/s/status', _status)
-    }, 1000)
-  }, 1000)
+    }, 3000)
+  }, 3000)
 }
 function raffle_worker() {
   // Raffle timeout
@@ -145,7 +149,7 @@ function status_worker() {
   setTimeout(() => {
     mqtt_publish('sts/' + server_id + '/s/status', _status)
     status_worker()
-  }, 1000) // per second
+  }, 500) // per second
 }
 
 
@@ -154,6 +158,14 @@ http.get('/winner', (req, res) => {
   _status.ts = Date.now()
   mqtt_publish('sts/' + server_id + '/s/status', _status)
 
+  res.redirect('/')
+})
+
+
+http.get('/change-status', (req, res) => {
+  _status.table_state = _status.table_state == 3 ? 0 : 3
+  _status.ts = Date.now()
+  mqtt_publish('sts/' + server_id + '/s/status', _status)
   res.redirect('/')
 })
 
