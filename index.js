@@ -23,6 +23,7 @@ var _config = {"ts":0,"roulette_type":0,"skin":4,"openTime":{"ts":1704413599693,
 var _status = {"table_state":0,"last_numbers":[],"statistics":[],"ts":0,"betConfig":{"max":10000,"min":500,"chip":50,"b36":250,"b18":500,"b12":750,"b9":1000,"b6":1500,"b7":0,"bCha1":2000,"bCha2":2500}}
 var clients = {}
 var server_id = ''
+var client_id = ''
 
 
 // Helper Functions
@@ -68,8 +69,8 @@ mqtt.listen(ports.mqtt, () => {
     _status.statistics[winner] += 1
   }
 
-  mqtt_publish('sts/' + server_id + '/s/config', _config)
-  mqtt_publish('sts/' + server_id + '/s/status', _status)
+  mqtt_publish('sts/' + server_id + '/s/' + client_id + '/config', _config)
+  mqtt_publish('sts/' + server_id + '/s/' + client_id + '/status', _status)
 
   if (get_command_line('--demo_mode') !== null) {
     console.log("Starting Demo Mode")
@@ -103,18 +104,18 @@ http.get('/raffle', (req, res) => {
 function raffle() {
   _status.table_state = 1
   _status.ts = Date.now()
-  mqtt_publish('sts/' + server_id + '/s/status', _status)
+  mqtt_publish('sts/' + server_id + '/s/' + client_id + '/status', _status)
 
   setTimeout(() => {
     _status.table_state = 2
     _status.ts = Date.now()
-    mqtt_publish('sts/' + server_id + '/s/status', _status)
+    mqtt_publish('sts/' + server_id + '/s/' + client_id + '/status', _status)
 
     setTimeout(() => {
       _status.ts = Date.now()
       _status.table_state = 0
 
-      mqtt_publish('sts/' + server_id + '/s/status', _status)
+      mqtt_publish('sts/' + server_id + '/s/' + client_id + '/status', _status)
     }, 3000)
   }, 3000)
 }
@@ -136,7 +137,7 @@ http.get('/skin', (req, res) => {
 function skin(s) {
   _config.skin = s
   _config.ts = Date.now()
-  mqtt_publish('sts/' + server_id + '/s/config', _config)
+  mqtt_publish('sts/' + server_id + '/s/' + client_id + '/config', _config)
 }
 function skin_worker() {
   // Change skin timeout
@@ -147,7 +148,7 @@ function skin_worker() {
 }
 function status_worker() {
   setTimeout(() => {
-    mqtt_publish('sts/' + server_id + '/s/status', _status)
+    mqtt_publish('sts/' + server_id + '/s/' + client_id + '/status', _status)
     status_worker()
   }, 500) // per second
 }
@@ -156,7 +157,7 @@ function status_worker() {
 http.get('/winner', (req, res) => {
   _status.last_numbers[0] = (req.query.w == "00") ? 37 : parseInt(req.query.w)
   _status.ts = Date.now()
-  mqtt_publish('sts/' + server_id + '/s/status', _status)
+  mqtt_publish('sts/' + server_id + '/s/' + client_id + '/status', _status)
 
   res.redirect('/')
 })
@@ -165,7 +166,7 @@ http.get('/winner', (req, res) => {
 http.get('/change-status', (req, res) => {
   _status.table_state = _status.table_state == 3 ? 0 : 3
   _status.ts = Date.now()
-  mqtt_publish('sts/' + server_id + '/s/status', _status)
+  mqtt_publish('sts/' + server_id + '/s/' + client_id + '/status', _status)
   res.redirect('/')
 })
 
@@ -175,8 +176,11 @@ aedes.on('publish', function (packet, client) {
   if (client) {
     var data = JSON.parse(packet.payload.toString())
     if (data.status == "OK") {
-      var device_id = packet.topic.match(/\/([^\/]+)\/alive$/)[1]
-      clients[device_id] = client
+      var regex = /\/([^\/]+)\/alive$/
+      if (regex.test(packet.topic)) {
+        var device_id = packet.topic.match(/\/([^\/]+)\/alive$/)[1]
+        clients[device_id] = client
+      }
     }
   }
 })
