@@ -19,8 +19,8 @@ const cmd_line_args = process.argv.slice(2)
 const TABLE_NUMBER = 100
 
 
-var _config = {"ts":0,"roulette_type":0,"skin":4,"openTime":{"ts":1704413599693,"left":300,"limit":60},"tableNumber":TABLE_NUMBER}
-var _status = {"table_state":0,"last_numbers":[],"statistics":[],"ts":0,"betConfig":{"max":10000,"min":500,"chip":50,"b36":250,"b18":500,"b12":750,"b9":1000,"b6":1500,"b7":0,"bCha1":2000,"bCha2":2500}}
+var _config = {"ts":1733336451667,"roulette_type":2,"strType":"FR37","skin":0,"tableNumber":"5","strSkin":"BALL","noSmoking":true,"signBoardLang":["es","es","OFF"],"croupierLang":["es","OFF","OFF"],"openTime":{"ts":1733336451667,"left":0,"limit":0}}
+var _status = {"table_state":0,"last_numbers":[17,27,33,0,18,20,7,29,18,18,19,30,15,15,36,4,17,31,17,14,14,1,21,5,20,32,35,35,25,4],"statistics":[7,8,5,4,6,8,13,5,4,5,3,1,5,6,8,6,4,4,11,5,6,3,0,5,8,3,5,2,5,7,6,3,3,6,5,9,6],"ts":1733331989296,"betConfig":{"max":10000,"min":10,"chip":10,"b36":10,"b18":20,"b12":30,"b9":40,"b6":60,"b7":50,"bCha1":300,"bCha2":200},"historicalStatistics":{"green":4,"_1_18":53,"_19_36":44,"red":48,"black":49,"even":52,"odd":45,"d1":27,"d2":33,"d3":38,"c1":34,"c2":33,"c3":30,"hot":[6,18,35,24,14,5,1,29,0,36,33,30,20,15,13,4,34,28,26],"cold":[22,11,27,10,21,25,31,32,3,8,16,17,2,7,9,12,19,23]},"services":"HWA"}
 var clients = {}
 var server_id = ''
 var client_id = ''
@@ -62,12 +62,12 @@ mqtt.listen(ports.mqtt, () => {
   console.log('MQTT broker running on port:', ports.mqtt)
 
   // Add some random data
-  _status.statistics = Array(38).fill(0)
-  for (let i = 0; i < 300; i++) {
-    const winner = Math.floor(Math.random() * 38)
-    _status.last_numbers = [].concat(winner, _status.last_numbers).slice(0, 30)
-    _status.statistics[winner] += 1
-  }
+//  _status.statistics = Array(38).fill(0)
+//  for (let i = 0; i < 300; i++) {
+//    const winner = Math.floor(Math.random() * 38)
+//    _status.last_numbers = [].concat(winner, _status.last_numbers).slice(0, 30)
+//    _status.statistics[winner] += 1
+//  }
 
   mqtt_publish('sts/' + server_id + '/s/' + client_id + '/config', _config)
   mqtt_publish('sts/' + server_id + '/s/' + client_id + '/status', _status)
@@ -106,6 +106,16 @@ function raffle() {
   _status.ts = Date.now()
   mqtt_publish('sts/' + server_id + '/s/' + client_id + '/status', _status)
 
+  // stress test
+  for (let i = 0; i < 6; i++) {
+    setTimeout(() => {
+      _status.ts = Date.now()
+      _status.table_state = i % 2
+
+      mqtt_publish('sts/' + server_id + '/s/' + client_id + '/status', _status)
+    }, 500 + (i * 500))
+  }
+
   setTimeout(() => {
     _status.table_state = 2
     _status.ts = Date.now()
@@ -117,7 +127,7 @@ function raffle() {
 
       mqtt_publish('sts/' + server_id + '/s/' + client_id + '/status', _status)
     }, 3000)
-  }, 3000)
+  }, 3500)
 }
 function raffle_worker() {
   // Raffle timeout
@@ -126,7 +136,8 @@ function raffle_worker() {
     _status.last_numbers.pop()
     raffle()
     raffle_worker()
-  }, 150000) // 2.5 minutes
+//  }, 150000) // 2.5 minutes
+  }, 55000) // 2.5 minutes
 }
 
 
@@ -144,7 +155,8 @@ function skin_worker() {
   setTimeout(() => {
     skin((_config.skin + 1) % 5)
     skin_worker()
-  }, 300000) // 5 minutes
+  }, 75000) // 55 secs
+//  }, 300000) // 5 minutes
 }
 function status_worker() {
   setTimeout(() => {
