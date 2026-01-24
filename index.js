@@ -102,21 +102,21 @@ http.get('/raffle', (req, res) => {
   res.redirect('/')
 })
 function raffle() {
-  _status.table_state = 1
-  _status.ts = Date.now()
-  mqtt_publish('sts/' + server_id + '/s/' + client_id + '/status', _status)
+//  _status.table_state = 1
+//  _status.ts = Date.now()
+//  mqtt_publish('sts/' + server_id + '/s/' + client_id + '/status', _status)
 
-  // stress test
-  for (let i = 0; i < 6; i++) {
-    setTimeout(() => {
-      _status.ts = Date.now()
-      _status.table_state = i % 2
+//  // stress test
+//  for (let i = 0; i < 6; i++) {
+//    setTimeout(() => {
+//      _status.ts = Date.now()
+//      _status.table_state = i % 2
 
-      mqtt_publish('sts/' + server_id + '/s/' + client_id + '/status', _status)
-    }, 500 + (i * 500))
-  }
+//      mqtt_publish('sts/' + server_id + '/s/' + client_id + '/status', _status)
+//    }, 500 + (i * 500))
+//  }
 
-  setTimeout(() => {
+//  setTimeout(() => {
     _status.table_state = 2
     _status.ts = Date.now()
     mqtt_publish('sts/' + server_id + '/s/' + client_id + '/status', _status)
@@ -127,7 +127,7 @@ function raffle() {
 
       mqtt_publish('sts/' + server_id + '/s/' + client_id + '/status', _status)
     }, 3000)
-  }, 3500)
+//  }, 3500)
 }
 function raffle_worker() {
   // Raffle timeout
