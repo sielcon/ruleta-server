@@ -16,10 +16,10 @@ const ports = {
 
 const cmd_line_args = process.argv.slice(2)
 
-const TABLE_NUMBER = 100
+const TABLE_NUMBER = "100"
 
 
-var _config = {"ts":1733336451667,"roulette_type":2,"strType":"FR37","skin":0,"tableNumber":"5","strSkin":"BALL","noSmoking":true,"signBoardLang":["es","es","OFF"],"croupierLang":["es","OFF","OFF"],"openTime":{"ts":1733336451667,"left":0,"limit":0}}
+var _config = {"ts":1733336451667,"roulette_type":0,"strType":"FR37","skin":0,"tableNumber":TABLE_NUMBER,"strSkin":"BALL","noSmoking":true,"signBoardLang":["es","es","OFF"],"croupierLang":["es","OFF","OFF"],"openTime":{"ts":1733336451667,"left":0,"limit":0}}
 var _status = {"table_state":0,"last_numbers":[17,27,33,0,18,20,7,29,18,18,19,30,15,15,36,4,17,31,17,14,14,1,21,5,20,32,35,35,25,4],"statistics":[7,8,5,4,6,8,13,5,4,5,3,1,5,6,8,6,4,4,11,5,6,3,0,5,8,3,5,2,5,7,6,3,3,6,5,9,6],"ts":1733331989296,"betConfig":{"max":10000,"min":10,"chip":10,"b36":10,"b18":20,"b12":30,"b9":40,"b6":60,"b7":50,"bCha1":300,"bCha2":200},"historicalStatistics":{"green":4,"_1_18":53,"_19_36":44,"red":48,"black":49,"even":52,"odd":45,"d1":27,"d2":33,"d3":38,"c1":34,"c2":33,"c3":30,"hot":[6,18,35,24,14,5,1,29,0,36,33,30,20,15,13,4,34,28,26],"cold":[22,11,27,10,21,25,31,32,3,8,16,17,2,7,9,12,19,23]},"services":"HWA"}
 var clients = {}
 var server_id = ''
